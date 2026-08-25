@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jomar POS System</title>
+    <!-- HTML5 QR Code Library for Barcode/QR Scanning -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #1a252f;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        /* Header Logo Styling */
+        .brand-header {
+            width: 100%;
+            max-width: 950px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand-logo {
+            height: 50px;
+            width: auto;
+        }
+
+        /* Network Status Badge */
+        #network-status {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 20px;
+            background-color: #28a745;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #network-status.offline {
+            background-color: #dc3545;
+        }
+
+        .pos-container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 950px;
+        }
+
+        /* Left Column: Controls & Search */
+        .products-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .controls-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        #search-bar {
+            width: 100%;
+            padding: 10px 15px;
+            font-size: 16px;
+            border: 2px solid #0056b3;
+            color: #1a252f;
+            border-radius: 6px;
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        #search-bar:focus {
+            border-color: #007bff;
+        }
+
+        /* Search Dropdown List Styling */
+        .search-results-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #ffffff;
+            border: 2px solid #0056b3;
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+            list-style: none;
+            padding: 0;
+            margin: 4px 0 0 0;
+        }
+
+        .search-result-item {
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            color: #1a252f;
+            border-bottom: 1px solid #e9f2ff;
+            transition: background 0.15s ease;
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .search-result-item:hover {
+            background-color: #e9f2ff;
+        }
+
+        .search-result-item.out-of-stock {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background-color: #fafafa;
+        }
+
+        .add-item-btn, .scan-btn {
+            background-color: #0056b3;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1;
+            box-sizing: border-box;
+        }
+
+        .scan-btn {
+            background-color: #4a6572;
+        }
+
+        .add-item-btn:hover {
+            background-color: #003d80;
+        }
+
+        .scan-btn:hover {
+            background-color: #344955;
+        }
+
+        /* Product Grid on the Left */
+        .products {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 15px;
+            align-content: start;
+        }
+
+        .product-btn {
+            background-color: #ffffff;
+            border: 2px solid #0056b3;
+            color: #1a252f;
+            font-weight: bold;
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 16px;
+        }
+
+        .product-btn:hover {
+            border-color: #007bff;
+            background-color: #e9f2ff;
+        }
+        
+        .product-price {
+            display: block;
+            color: #28a745;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        /* Register/Cart on the Right */
+        .register {
+            flex: 1;
+            background: #fff;
+            padding: 20px;
+            border: 2px solid #0056b3;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            min-height: 400px;
+            color: #1a252f;
+        }
+
+        h2 {
+            margin-top: 0;
+            border-bottom: 2px solid #e9f2ff;
+            padding-bottom: 10px;
+            color: #1a252f;
+        }
+
+        #cart-items {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex-grow: 1;
+            overflow-y: auto;
+            max-height: 200px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            color: #1a252f;
+            border-bottom: 1px dashed #0056b3;
+        }
+        
+        .remove-btn {
+            background-color: #ff4d4d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin-left: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .remove-btn:hover {
+            background-color: #cc0000;
+        }
+
+        .totals {
+            margin-top: 20px;
+            border-top: 2px solid #e9f2ff;
+            padding-top: 10px;
+        }
+
+        .totals-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: #1a252f;
+        }
+
+        .grand-total {
+            font-size: 22px;
+            font-weight: bold;
+            color: #d9534f;
+        }
+
+        #cash-given {
+            width: 70px;
+            text-align: right;
+            padding: 5px;
+            font-size: 16px;
+            border: 2px solid #0056b3;
+            color: #1a252f;
+            border-radius: 4px;
+            margin-left: 5px;
+        }
+
+        .checkout-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            width: 100%;
+        }
+
+        .checkout-btn:hover {
+            background-color: #218838;
+        }
+
+        .cancel-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .cancel-btn:hover {
+            background-color: #c82333;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            border: 2px solid #0056b3;
+            width: 320px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            color: #1a252f;
+        }
+
+        .modal h3 { margin-top: 0; color: #1a252f; }
+
+        .modal input {
+            width: 100%;
+            padding: 8px;
+            margin: 8px 0 15px 0;
+            box-sizing: border-box;
+            border: 2px solid #0056b3;
+            color: #1a252f;
+            border-radius: 4px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-save { background: #28a745; color: white; }
+        .btn-cancel { background: #6c757d; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- Header Logo & Network Status -->
+    <header class="brand-header">
+        <svg class="brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 150">
+            <defs>
+                <linearGradient id="gradPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" style="stop-color:#007bff;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#0056b3;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="gradAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" style="stop-color:#28a745;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#20c997;stop-opacity:1" />
+                </linearGradient>
+            </defs>
+            <g transform="translate(20, 25)">
+                <path d="M 25 85 L 65 85 L 75 95 L 15 95 Z" fill="#6c757d" />
+                <rect x="15" y="10" width="60" height="70" rx="8" fill="url(#gradPrimary)" />
+                <rect x="20" y="15" width="50" height="50" rx="5" fill="#ffffff" />
+                <path d="M 45 25 L 45 48 C 45 54 40 58 34 58 C 29 58 26 55 26 50" fill="none" stroke="url(#gradPrimary)" stroke-width="6" stroke-linecap="round" />
+                <path d="M 42 42 L 48 48 L 58 36" fill="none" stroke="url(#gradAccent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+            <text x="115" y="72" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="42" fill="#1a252f" letter-spacing="0.5">JOMAR</text>
+            <text x="115" y="102" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#007bff" letter-spacing="4">POS</text>
+        </svg>
+        <div id="network-status">🟢 Online</div>
+    </header>
+
+    <div class="pos-container">
+        
+        <!-- Left Side: Controls & Products -->
+        <div class="products-section">
+            <div class="controls-bar">
+                <div class="search-wrapper">
+                    <input type="text" id="search-bar" placeholder="🔍 Search item..." oninput="filterSearchResults()" onfocus="filterSearchResults()">
+                    <ul id="search-results" class="search-results-list"></ul>
+                </div>
+                <div class="button-group">
+                    <button class="add-item-btn" onclick="openAddModal()">+ Add New Item</button>
+                    <button class="scan-btn" onclick="openScanner()">📷 Scan Barcode</button>
+                </div>
+            </div>
+
+            <div class="products" id="product-grid">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Right Side: Cash Register / Cart -->
+        <div class="register">
+            <h2>Current Order</h2>
+            
+            <ul id="cart-items"></ul>
+
+            <div class="totals">
+                <div class="totals-row">
+                    <span>Subtotal:</span>
+                    <span id="subtotal">₱0.00</span>
+                </div>
+                <div class="totals-row">
+                    <span>Tax (0%):</span>
+                    <span id="tax">₱0.00</span>
+                </div>
+                <div class="totals-row grand-total">
+                    <span>Total:</span>
+                    <span id="total">₱0.00</span>
+                </div>
+                
+                <div class="totals-row" style="margin-top: 15px;">
+                    <span>Cash Given:</span>
+                    <span>₱<input type="number" id="cash-given" placeholder="0.00" min="0" step="0.01" oninput="calculateChange()"></span>
+                </div>
+                <div class="totals-row" style="color: #28a745; font-weight: bold;">
+                    <span>Change Due:</span>
+                    <span id="change-due">₱0.00</span>
+                </div>
+
+                <button class="checkout-btn" onclick="checkout()">Checkout</button>
+                <button class="cancel-btn" onclick="cancelOrder()">Cancel Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Adding New Item -->
+    <div class="modal-overlay" id="add-modal">
+        <div class="modal">
+            <h3>Add New Product</h3>
+            <label>Item Name / Barcode</label>
+            <input type="text" id="new-name" placeholder="e.g., Espresso or Barcode #">
+            <label>Price (₱)</label>
+            <input type="number" id="new-price" step="0.01" placeholder="50.00">
+            <label>Initial Stock</label>
+            <input type="number" id="new-stock" placeholder="20">
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeAddModal()">Cancel</button>
+                <button class="btn-save" onclick="saveNewItem()">Save Item</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Barcode Scanner -->
+    <div class="modal-overlay" id="scanner-modal">
+        <div class="modal" style="text-align: center;">
+            <h3>Scan Barcode</h3>
+            <div id="interactive" style="width: 100%;"></div>
+            <div class="modal-actions" style="justify-content: center; margin-top: 15px;">
+                <button class="btn-cancel" onclick="stopScanner()">Close Scanner</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Print Receipt Prompt -->
+    <div class="modal-overlay" id="print-modal">
+        <div class="modal" style="text-align: center;">
+            <h3>Print Receipt?</h3>
+            <p style="color: #555; font-size: 14px; margin-bottom: 20px;">Would the customer like a printed receipt?</p>
+            <div class="modal-actions" style="justify-content: center; gap: 15px;">
+                <button class="btn-cancel" style="flex: 1; padding: 12px;" onclick="handlePrintResponse(false)">No</button>
+                <button class="btn-save" style="flex: 1; padding: 12px;" onclick="handlePrintResponse(true)">Yes, Print</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let cart = [];
+        let inventory = {}; 
+        const TAX_RATE = 0.00; 
+        let html5QrCode = null;
+        
+        let bluetoothDevice = null;
+        let bluetoothCharacteristic = null;
+
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwp7vs-rr1KrhOWNyE8G8EZggCyWznGHfZSakHj4wTDSCB3TZ8lNg_zEuniiPtXr8qUZw/exec';
+
+        window.onload = async function() {
+            setupNetworkListeners();
+            await loadInventory();
+        };
+
+        function setupNetworkListeners() {
+            updateNetworkStatusUI();
+            window.addEventListener('online', () => {
+                updateNetworkStatusUI();
+                syncOfflineQueue();
+            });
+            window.addEventListener('offline', updateNetworkStatusUI);
+        }
+
+        function updateNetworkStatusUI() {
+            const statusEl = document.getElementById('network-status');
+            if (navigator.onLine) {
+                statusEl.innerHTML = "🟢 Online";
+                statusEl.classList.remove('offline');
+            } else {
+                statusEl.innerHTML = "🔴 Offline Mode";
+                statusEl.classList.add('offline');
+            }
+        }
+
+        async function loadInventory() {
+            if (navigator.onLine) {
+                try {
+                    const response = await fetch(GOOGLE_SCRIPT_URL);
+                    const rawData = await response.json();
+                    
+                    inventory = {};
+                    for (let name in rawData) {
+                        if (typeof rawData[name] === 'object') {
+                            inventory[name] = rawData[name];
+                        } else {
+                            inventory[name] = { price: 0, stock: rawData[name] };
+                        }
+                    }
+                    localStorage.setItem('jomar_inventory', JSON.stringify(inventory));
+                    syncOfflineQueue();
+                } catch (error) {
+                    console.warn("Network request failed, falling back to local storage inventory:", error);
+                    loadLocalInventory();
+                }
+            } else {
+                loadLocalInventory();
+            }
+            renderProducts();
+        }
+
+        function loadLocalInventory() {
+            const localData = localStorage.getItem('jomar_inventory');
+            if (localData) {
+                inventory = JSON.parse(localData);
+            } else {
+                inventory = {};
+            }
+        }
+
+        function saveLocalInventory() {
+            localStorage.setItem('jomar_inventory', JSON.stringify(inventory));
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+
+            for (let name in inventory) {
+                const item = inventory[name];
+                const button = document.createElement('button');
+                button.className = 'product-btn';
+                button.id = `btn-${name}`;
+                
+                const isOutOfStock = item.stock <= 0;
+                if (isOutOfStock) {
+                    button.disabled = true;
+                    button.style.opacity = "0.5";
+                    button.style.cursor = "not-allowed";
+                }
+
+                button.onclick = () => addToCart(name, item.price);
+                button.innerHTML = `
+                    ${name} 
+                    <span class="product-price">₱${item.price ? item.price.toFixed(2) : '0.00'}</span>
+                    <div style="font-size: 12px; margin-top: 5px; color: ${isOutOfStock ? 'red' : '#0056b3'};">
+                        Stock: <span id="stock-${name}">${isOutOfStock ? 'Out' : item.stock}</span>
+                    </div>
+                `;
+                grid.appendChild(button);
+            }
+        }
+
+        function filterSearchResults() {
+            const query = document.getElementById('search-bar').value.trim().toLowerCase();
+            const resultsContainer = document.getElementById('search-results');
+            resultsContainer.innerHTML = '';
+
+            if (!query) {
+                resultsContainer.style.display = 'none';
+                return;
+            }
+
+            let matchesFound = 0;
+
+            for (let name in inventory) {
+                if (name.toLowerCase().includes(query)) {
+                    matchesFound++;
+                    const item = inventory[name];
+                    const isOutOfStock = item.stock <= 0;
+
+                    const li = document.createElement('li');
+                    li.className = `search-result-item ${isOutOfStock ? 'out-of-stock' : ''}`;
+                    li.innerHTML = `
+                        <div>
+                            <strong>${name}</strong>
+                            <span style="font-size: 12px; color: ${isOutOfStock ? 'red' : '#0056b3'}; margin-left: 8px;">
+                                (${isOutOfStock ? 'Out of Stock' : `Stock: ${item.stock}`})
+                            </span>
+                        </div>
+                        <span style="font-weight: bold; color: #28a745;">₱${item.price.toFixed(2)}</span>
+                    `;
+
+                    li.onclick = () => {
+                        addToCart(name, item.price);
+                        document.getElementById('search-bar').value = '';
+                        resultsContainer.style.display = 'none';
+                    };
+
+                    resultsContainer.appendChild(li);
+                }
+            }
+
+            if (matchesFound > 0) {
+                resultsContainer.style.display = 'block';
+            } else {
+                const li = document.createElement('li');
+                li.className = 'search-result-item';
+                li.style.color = '#888';
+                li.style.cursor = 'default';
+                li.innerText = 'No matching items found';
+                resultsContainer.appendChild(li);
+                resultsContainer.style.display = 'block';
+            }
+        }
+
+        document.addEventListener('click', function(event) {
+            const searchWrapper = document.querySelector('.search-wrapper');
+            if (searchWrapper && !searchWrapper.contains(event.target)) {
+                document.getElementById('search-results').style.display = 'none';
+            }
+        });
+
+        function addToCart(itemName, itemPrice) {
+            const item = inventory[itemName];
+            if (!item || item.stock <= 0) {
+                alert("Cannot add " + itemName + ". Out of stock or unavailable.");
+                return;
+            }
+
+            let countInCart = cart.filter(i => i.name === itemName).length;
+
+            if (countInCart >= item.stock) {
+                alert("Not enough stock! Only " + item.stock + " " + itemName + "(s) left.");
+                return;
+            }
+
+            cart.push({ name: itemName, price: itemPrice });
+            updateRegister();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateRegister(); 
+        }
+
+        function updateRegister() {
+            const cartList = document.getElementById('cart-items');
+            cartList.innerHTML = ''; 
+            
+            let subtotal = 0;
+
+            cart.forEach((item, index) => {
+                subtotal += item.price;
+                const li = document.createElement('li');
+                li.className = 'cart-item';
+                li.innerHTML = `
+                    <span>${item.name}</span> 
+                    <div>
+                        <span>₱${item.price.toFixed(2)}</span>
+                        <button class="remove-btn" onclick="removeFromCart(${index})">X</button>
+                    </div>
+                `;
+                cartList.appendChild(li);
+            });
+
+            const tax = subtotal * TAX_RATE;
+            const total = subtotal + tax;
+
+            document.getElementById('subtotal').innerText = `₱${subtotal.toFixed(2)}`;
+            document.getElementById('tax').innerText = `₱${tax.toFixed(2)}`;
+            document.getElementById('total').innerText = `₱${total.toFixed(2)}`;
+            
+            calculateChange();
+        }
+
+        function calculateChange() {
+            const totalText = document.getElementById('total').innerText.replace('₱', '').trim();
+            const total = parseFloat(totalText) || 0;
+            const cashInput = document.getElementById('cash-given').value;
+            const cash = parseFloat(cashInput) || 0;
+            const changeDueEl = document.getElementById('change-due');
+            
+            if (cash === 0 || cashInput === "") {
+                changeDueEl.innerText = "₱0.00";
+                changeDueEl.style.color = "#28a745";
+                return;
+            }
+
+            const change = cash - total;
+            if (change >= 0) {
+                changeDueEl.innerText = `₱${change.toFixed(2)}`;
+                changeDueEl.style.color = "#28a745";
+            } else {
+                changeDueEl.innerText = "Not enough cash";
+                changeDueEl.style.color = "#ff4d4d";
+            }
+        }
+
+        function cancelOrder() {
+            if (cart.length === 0 && document.getElementById('cash-given').value === '') {
+                alert("The order is already empty.");
+                return;
+            }
+
+            if (confirm("Are you sure you want to clear the entire order?")) {
+                cart = [];
+                document.getElementById('cash-given').value = '';
+                updateRegister();
+            }
+        }
+
+        let pendingCheckoutData = null;
+        let pendingItemCounts = null;
+
+        async function checkout() {
+            if (cart.length === 0) {
+                alert("The cart is empty!");
+                return;
+            }
+            
+            const finalTotal = parseFloat(document.getElementById('total').innerText.replace('₱', '').trim()) || 0;
+            const cashGiven = parseFloat(document.getElementById('cash-given').value) || 0;
+
+            if (cashGiven < finalTotal) {
+                alert("The customer hasn't provided enough cash!");
+                return;
+            }
+            
+            let subtotal = 0;
+            let itemCounts = {}; 
+            
+            cart.forEach(item => {
+                subtotal += item.price;
+                itemCounts[item.name] = (itemCounts[item.name] || 0) + 1;
+            });
+            
+            const tax = subtotal * TAX_RATE;
+            const total = subtotal + tax;
+
+            pendingCheckoutData = {
+                action: 'checkout',
+                itemCounts: itemCounts, 
+                subtotal: subtotal.toFixed(2),
+                tax: tax.toFixed(2),
+                total: total.toFixed(2),
+                cashGiven: cashGiven.toFixed(2),
+                change: (cashGiven - total).toFixed(2)
+            };
+            pendingItemCounts = itemCounts;
+
+            document.getElementById('print-modal').style.display = 'flex';
+        }
+
+        async function handlePrintResponse(wantReceipt) {
+            document.getElementById('print-modal').style.display = 'none';
+            const checkoutBtn = document.querySelector('.checkout-btn');
+            checkoutBtn.innerText = "Processing...";
+            checkoutBtn.disabled = true;
+
+            try {
+                for (let itemName in pendingItemCounts) {
+                    if (inventory[itemName]) {
+                        inventory[itemName].stock -= pendingItemCounts[itemName];
+                    }
+                }
+                saveLocalInventory();
+
+                // Safe non-blocking sync execution
+                if (navigator.onLine) {
+                    try {
+                        await fetch(GOOGLE_SCRIPT_URL, {
+                            method: 'POST',
+                            body: JSON.stringify(pendingCheckoutData)
+                        });
+                    } catch (netErr) {
+                        console.warn("Google Sheet sync deferred:", netErr);
+                        queueOfflineAction(pendingCheckoutData);
+                    }
+                } else {
+                    queueOfflineAction(pendingCheckoutData);
+                }
+
+                if (wantReceipt) {
+                    await printReceipt(pendingCheckoutData);
+                }
+
+                alert("Payment successful! Sale and inventory recorded.");
+                
+                cart = [];
+                document.getElementById('cash-given').value = '';
+                updateRegister();
+                renderProducts();
+
+            } catch (error) {
+                console.error("Checkout execution error:", error);
+                alert("Transaction completed locally, but an error occurred during finalization.");
+            } finally {
+                checkoutBtn.innerText = "Checkout";
+                checkoutBtn.disabled = false;
+                pendingCheckoutData = null;
+                pendingItemCounts = null;
+            }
+        }
+
+        function queueOfflineAction(payload) {
+            let queue = JSON.parse(localStorage.getItem('jomar_offline_queue') || '[]');
+            queue.push(payload);
+            localStorage.setItem('jomar_offline_queue', JSON.stringify(queue));
+        }
+
+        async function syncOfflineQueue() {
+            let queue = JSON.parse(localStorage.getItem('jomar_offline_queue') || '[]');
+            if (queue.length === 0) return;
+
+            let remainingQueue = [];
+
+            for (let action of queue) {
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        body: JSON.stringify(action)
+                    });
+                } catch (err) {
+                    remainingQueue.push(action);
+                }
+            }
+
+            localStorage.setItem('jomar_offline_queue', JSON.stringify(remainingQueue));
+        }
+
+        /* Stable Web Bluetooth Thermal Printer Connection Logic */
+        async function connectBluetoothPrinter() {
+            try {
+                if (!navigator.bluetooth) {
+                    alert("Web Bluetooth is not supported on this browser/device.");
+                    return false;
+                }
+
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: [
+                        '000018f0-0000-1000-8000-00805f9b34fb', 
+                        '0000ffe0-0000-1000-8000-00805f9b34fb',
+                        '00001101-0000-1000-8000-00805f9b34fb',
+                        '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+                    ]
+                });
+
+                const server = await bluetoothDevice.gatt.connect();
+                
+                let services = [];
+                try {
+                    services = await server.getPrimaryServices();
+                } catch (e) {
+                    const fallbackService = await server.getPrimaryService('000018f0-0000-1000-8000-00805f9b34fb');
+                    services = [fallbackService];
+                }
+
+                for (let service of services) {
+                    try {
+                        const characteristics = await service.getCharacteristics();
+                        bluetoothCharacteristic = characteristics.find(c => c.properties.write || c.properties.writeWithoutResponse);
+                        if (bluetoothCharacteristic) break;
+                    } catch (err) {}
+                }
+                
+                if (!bluetoothCharacteristic) {
+                    alert("Printer connected, but no writable data channel found.");
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                console.error("Bluetooth connection error:", error);
+                if (error.name !== 'NotFoundError') {
+                    alert("Could not connect to printer: " + error.message);
+                }
+                return false;
+            }
+        }
+
+        async function printReceipt(data) {
+            if (!bluetoothCharacteristic || !bluetoothDevice || !bluetoothDevice.gatt.connected) {
+                const connected = await connectBluetoothPrinter();
+                if (!connected) return;
+            }
+
+            try {
+                let encoder = new TextEncoder();
+                let bytes = [];
+
+                const ESC = '\x1B';
+                const GS = '\x1D';
+                const INIT = ESC + '@';
+                const ALIGN_CENTER = ESC + 'a' + '\x01';
+                const ALIGN_LEFT = ESC + 'a' + '\x00';
+                const BOLD_ON = ESC + 'E' + '\x01';
+                const BOLD_OFF = ESC + 'E' + '\x00';
+                const CUT = GS + 'V' + '\x41' + '\x03';
+
+                bytes.push(encoder.encode(INIT));
+                
+                bytes.push(encoder.encode(ALIGN_CENTER + BOLD_ON));
+                bytes.push(encoder.encode("JOMAR POS SYSTEM\n"));
+                bytes.push(encoder.encode(BOLD_OFF + "==============================\n"));
+                bytes.push(encoder.encode(new Date().toLocaleString() + "\n\n"));
+
+                bytes.push(encoder.encode(ALIGN_LEFT));
+                for (let name in data.itemCounts) {
+                    let qty = data.itemCounts[name];
+                    let itemTotal = (inventory[name] ? inventory[name].price * qty : 0).toFixed(2);
+                    bytes.push(encoder.encode(`${qty}x ${name} - ₱${itemTotal}\n`));
+                }
+
+                bytes.push(encoder.encode("------------------------------\n"));
+                bytes.push(encoder.encode(`Subtotal:   ₱${data.subtotal}\n`));
+                bytes.push(encoder.encode(`Tax (0%):   ₱${data.tax}\n`));
+                bytes.push(encoder.encode(BOLD_ON + `TOTAL:      ₱${data.total}\n` + BOLD_OFF));
+                bytes.push(encoder.encode(`Cash Given: ₱${data.cashGiven}\n`));
+                bytes.push(encoder.encode(`Change Due: ₱${data.change}\n`));
+                
+                bytes.push(encoder.encode(ALIGN_CENTER + "\nThank you for your purchase!\n\n\n"));
+                bytes.push(encoder.encode(CUT));
+
+                let totalLength = bytes.reduce((acc, curr) => acc + curr.length, 0);
+                let payload = new Uint8Array(totalLength);
+                let offset = 0;
+                for (let chunk of bytes) {
+                    payload.set(chunk, offset);
+                    offset += chunk.length;
+                }
+
+                const CHUNK_SIZE = 512;
+                for (let i = 0; i < payload.length; i += CHUNK_SIZE) {
+                    let chunk = payload.slice(i, i + CHUNK_SIZE);
+                    await bluetoothCharacteristic.writeValueWithoutResponse(chunk);
+                }
+
+            } catch (err) {
+                console.error("Print transmission error:", err);
+                alert("Failed to send print job to printer.");
+            }
+        }
+
+        function openAddModal(prefilledName = '') {
+            document.getElementById('add-modal').style.display = 'flex';
+            document.getElementById('new-name').value = prefilledName;
+            if (prefilledName) {
+                document.getElementById('new-price').focus();
+            }
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').style.display = 'none';
+            document.getElementById('new-name').value = '';
+            document.getElementById('new-price').value = '';
+            document.getElementById('new-stock').value = '';
+        }
+
+        async function saveNewItem() {
+            const name = document.getElementById('new-name').value.trim();
+            const price = parseFloat(document.getElementById('new-price').value);
+            const stock = parseInt(document.getElementById('new-stock').value);
+
+            if (!name || isNaN(price) || isNaN(stock)) {
+                alert("Please fill out all fields with valid numbers.");
+                return;
+            }
+
+            const payload = {
+                action: 'addItem',
+                name: name,
+                price: price,
+                stock: stock
+            };
+
+            inventory[name] = { price: price, stock: stock };
+            saveLocalInventory();
+            renderProducts();
+            
+            closeAddModal();
+            alert("Item has been added to inventory!");
+
+            if (navigator.onLine) {
+                try {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    });
+                } catch (error) {
+                    console.error("Failed to post new item online, queued:", error);
+                    queueOfflineAction(payload);
+                }
+            } else {
+                queueOfflineAction(payload);
+            }
+        }
+
+        function openScanner() {
+            // 1. Show the modal first so the element has layout dimensions
+            document.getElementById('scanner-modal').style.display = 'flex';
+            
+            // 2. Initialize and start the scanner safely with a short delay to guarantee DOM render
+            setTimeout(() => {
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("interactive");
+                }
+                
+                const config = { fps: 10, qrbox: { width: 250, height: 150 } };
+                
+                html5QrCode.start(
+                    { facingMode: "environment" }, 
+                    config, 
+                    onScanSuccess
+                ).catch(err => {
+                    alert("Unable to access camera: " + err);
+                    stopScanner();
+                });
+            }, 100);
+        }
+
+        function onScanSuccess(decodedText) {
+            const scannedName = decodedText.trim();
+            stopScanner(); // Stop scanning immediately upon success
+            
+            if (inventory[scannedName]) {
+                addToCart(scannedName, inventory[scannedName].price);
+            } else {
+                if (confirm("Item '" + scannedName + "' is not in inventory. Would you like to add it now?")) {
+                    openAddModal(scannedName);
+                }
+            }
+        }
+
+        function stopScanner() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById('scanner-modal').style.display = 'none';
+                }).catch((err) => {
+                    console.error("Failed to stop scanner", err);
+                    document.getElementById('scanner-modal').style.display = 'none';
+                });
+            } else {
+                document.getElementById('scanner-modal').style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
